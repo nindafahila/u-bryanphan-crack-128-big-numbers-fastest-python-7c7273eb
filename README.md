@@ -17,9 +17,9 @@ C-level tests in front of Pollard-Brent so the expensive rho search only
 runs on genuinely hard remainders:
 
 - **Small trial division** by the primes up to 100.
-- **Primorial-chunk gcd scan.** `table.bin` (56 KB) holds the products
-  of the primes 101..100000 in ~10000-bit chunks, plus the prime list
-  as uint32s. One `gcd(m, chunk_product)` per chunk reveals every
+- **Primorial-chunk gcd scan.** An embedded base64 table (56 KB decoded)
+  holds the products of the primes 101..100000 in ~10000-bit chunks,
+  plus the prime list as uint32s. One `gcd(m, chunk_product)` per chunk reveals every
   distinct prime factor of `m` in that chunk's range — much faster in
   CPython than trial-dividing by each prime, while a single gcd against
   the whole primorial would be far too slow. Chunks scan in ascending
@@ -37,8 +37,9 @@ runs on genuinely hard remainders:
   product with a gcd every 128 steps, and the inner loop unrolled by
   four with the batch product reduced every four steps.
 
-Duplicate inputs are answered from a cache. If `table.bin` is missing,
-the program rebuilds the same chunks with a sieve at startup.
+Duplicate inputs are answered from a cache. The table ships as source
+text (base64, decoded by `binascii` in C) because entries must be
+source; a sieve fallback rebuilds the same chunks if it is truncated.
 
 ## Run
 
