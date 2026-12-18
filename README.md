@@ -1,4 +1,4 @@
-# Crack 128 Big Numbers — primorial-chunk Brent factorer
+# Crack 128 Big Numbers — chunked-primorial Brent factorer
 
 [![make.fun · u-bryanphan-crack-128-big-numbers-fastest-python-7c7273eb](https://make.fun/badge/u-bryanphan-crack-128-big-numbers-fastest-python-7c7273eb.svg)](https://make.fun/bounty/u-bryanphan-crack-128-big-numbers-fastest-python-7c7273eb?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-crack-128-big-numbers-fastest-python-7c7273eb)
 [![rank](https://make.fun/badge/u-bryanphan-crack-128-big-numbers-fastest-python-7c7273eb/nindafahila/u-bryanphan-crack-128-big-numbers-fastest-python-7c7273eb/rank.svg)](https://make.fun/bounty/u-bryanphan-crack-128-big-numbers-fastest-python-7c7273eb/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-crack-128-big-numbers-fastest-python-7c7273eb)
@@ -17,16 +17,15 @@ C-level tests in front of Pollard-Brent so the expensive rho search only
 runs on genuinely hard remainders:
 
 - **Small trial division** by the primes up to 100.
-- **Primorial-chunk gcd scan.** An embedded base64 table (56 KB decoded)
-  holds the products of the primes 101..100000 in ~10000-bit chunks,
-  plus the prime list as uint32s. One `gcd(m, chunk_product)` per chunk reveals every
-  distinct prime factor of `m` in that chunk's range — much faster in
-  CPython than trial-dividing by each prime, while a single gcd against
-  the whole primorial would be far too slow. Chunks scan in ascending
-  order with Miller-Rabin checkpoints after 10000 and 31623 so a prime
-  remainder stops early; past 31623 the scan continues only while
-  `m < 2^44` or a factor above 10000 was already found, where it beats
-  the expected rho cost.
+- **Chunked-primorial gcd scan.** The primes 101..100000 are sieved at
+  start-up and multiplied into ~6000-bit chunk products. One
+  `gcd(m, chunk_product)` per chunk reveals every distinct prime factor
+  of `m` in that chunk's range — much faster in CPython than
+  trial-dividing by each prime, while a single gcd against the whole
+  primorial would be far too slow. Chunks scan in ascending order, a
+  Miller-Rabin check after each chunk that yields a factor stops the
+  scan as soon as the remainder is prime, and the scan stops entirely
+  once a chunk's smallest prime exceeds `sqrt(m)`.
 - **Deterministic Miller-Rabin for < 2^64** — bases (2, 7, 61) below
   4,759,123,141, (2, 3, 5, 7, 11) below 2,152,302,898,747, and Jim
   Sinclair's seven bases above that — so strong pseudoprimes and
@@ -37,9 +36,9 @@ runs on genuinely hard remainders:
   product with a gcd every 128 steps, and the inner loop unrolled by
   four with the batch product reduced every four steps.
 
-Duplicate inputs are answered from a cache. The table ships as source
-text (base64, decoded by `binascii` in C) because entries must be
-source; a sieve fallback rebuilds the same chunks if it is truncated.
+Duplicate inputs are answered from a cache. Everything is rebuilt from
+the sieve at start-up — no shipped tables — and the rho seeds are fixed
+functions of `n`, so repeated runs write identical bytes.
 
 ## Run
 
